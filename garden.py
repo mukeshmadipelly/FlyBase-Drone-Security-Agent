@@ -11,23 +11,32 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from patrol import ROOT
 
 MODEL = "gpt-6-luna"
+SEVERITY = {
+    "none": "No alert.",
+    "low": "Minor anomaly. Routine follow-up can wait.",
+    "medium": "Credible access or boundary concern. Verify promptly. No immediate danger observed.",
+    "high": "Possible immediate harm to people or property, including smoke or fire. Alert immediately.",
+}
+RUBRIC = "\n".join(f"{level.title()} — {meaning}" for level, meaning in SEVERITY.items())
 PROMPT = """You assess a simulated residential patrol for a homeowner. Review the whole
 sequence. Decide whether activity is expected, unexpected or suspicious, and independently
 whether it warrants a homeowner alert. Match permissions to time, place and action.
-Weigh the approach as well as the current activity. A camera turn breaks continuity.
+Weigh earlier activity as well as the current activity. A camera turn breaks continuity.
 Never identify someone or assume two tracks are the same person. Do not infer intent
 as fact. The profile describes expectations, not proof of anybody's permission.
 Describe whether the activity and approach match or differ from the schedule and
 expected route. Never assert that entry or a person was authorized, unauthorized,
 permitted or illegal. Keep permission and identity explicitly unknown after a gap.
-Cite the earlier approach, the coverage gap and the current observation by
-their supplied IDs in evidence. Keep IDs out of prose. State one short inference,
+Cite every supplied observation by its ID in evidence. Keep IDs out of prose. State one short inference,
 one remaining unknown and one proportionate recommendation. Use severity 'none'
 when there is no alert. Confidence describes support for the assessment, not severity.
 Reply only with a JSON object. Use these exact keys and lowercase choices:
 label (expected/unexpected/suspicious), confidence (low/medium/high), alert (boolean),
-severity (none/low/medium/high), evidence (array of all three frame ID strings once each),
-inference, unknown, recommendation (one sentence each). No markdown or extra keys."""
+severity (none/low/medium/high), evidence (array of all supplied frame ID strings once each),
+inference, unknown, recommendation (one sentence each). No markdown or extra keys.
+Choose severity from potential consequences and urgency, separately from confidence.
+An unexplained boundary breach warrants prompt verification even when identity is unknown.
+""" + RUBRIC
 
 
 class RejectedAssessment(ValueError):
@@ -81,6 +90,26 @@ def rule_check(case):
     return matched, triggers
 
 
+def rules_result(case):
+    matched, triggers = rule_check(case)
+    hazard = any(reason == "Safety hazard" for _, reason in triggers)
+    if triggers:
+        return Assessment(
+            label="suspicious", confidence="high", alert=True,
+            severity="high" if hazard else "medium",
+            evidence=[fid for fid, _ in triggers],
+            inference="Possible immediate safety hazard." if hazard else "Restricted area accessed.",
+            unknown="Cause and current extent unknown." if hazard else "Identity and permission unknown.",
+            recommendation="Alert the homeowner immediately." if hazard else "Verify access promptly.",
+        )
+    return Assessment(
+        label="expected" if matched else "unexpected", confidence="medium", alert=False,
+        severity="none", evidence=[case["frames"][-1]["id"]],
+        inference="Current activity matches the visit window." if matched else "No matching scheduled activity.",
+        unknown="Identity and permission are unconfirmed.", recommendation="Continue monitoring.",
+    )
+
+
 def validate_result(case, result):
     assessment = Assessment.model_validate(result)
     expected = {f["id"] for f in case["frames"]}
@@ -125,7 +154,7 @@ def request_model(case, key):
     return json.loads(content)
 
 
-def assess(case, key, request=request_model):
+def assess(case, key, request=request_model, *, allow_recording=True):
     if key:
         try:
             return validate_result(case, request(case, key)), None
@@ -143,8 +172,32 @@ def assess(case, key, request=request_model):
             reason = "Model request failed"
     else:
         reason = "Live model not configured"
+    if not allow_recording:
+        return None, reason
     recordings = json.loads((ROOT / "recordings.json").read_text(encoding="utf-8"))
     recorded = recordings.get(fingerprint(case))
     if recorded is None:
         return None, reason
     return validate_result(case, recorded), reason
+
+
+def combined_result(rules, ai):
+    levels = list(SEVERITY)
+    if rules.alert and (ai is None or levels.index(rules.severity) >= levels.index(ai.severity)):
+        return rules
+    return ai if ai is not None else rules
+
+
+def run_evaluation(cases, key, request=request_model, *, rules_only=False):
+    """One fresh decision per input. Never substitute a recording for a failed call."""
+    runs = []
+    for case in cases:
+        rules = rules_result(case)
+        if rules_only:
+            ai, error = None, None
+        else:
+            ai, error = assess(case, key, request, allow_recording=False)
+        runs.append({"input": fingerprint(case), "rules": rules, "ai": ai,
+                     "result": None if error else combined_result(rules, ai),
+                     "source": "failed" if error else "live", "failure": error})
+    return {"runs": runs, "failures": sum(r["failure"] is not None for r in runs)}

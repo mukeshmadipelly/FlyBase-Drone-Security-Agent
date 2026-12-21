@@ -1,0 +1,18 @@
+{
+  "profile": {
+    "occupancy":"away", "visitor":"gardener", "zone":"Garden", "activity":"watering plants",
+    "from":"2026-12-21T09:00:00+05:30", "until":"2026-12-21T12:00:00+05:30",
+    "visitor_entrance":"Main gate", "restricted_zones":["Garage"]
+  },
+  "Smoke": [
+    {"id":"S01","time":"2026-12-21T10:12:00+05:30","position":"West lawn","altitude":25,"battery":72,"zone":"Garden","object":"person","track":"V1","action":"watering plants","text":"A person waters plants during the scheduled gardening visit."},
+    {"id":"S02","time":"2026-12-21T10:12:10+05:30","position":"East lawn","altitude":24,"battery":72,"zone":"Firewood stand","object":"smoke","track":"S1","action":"smoke rising beside firewood","text":"Smoke rises beside the firewood stand."},
+    {"id":"S03","time":"2026-12-21T10:12:20+05:30","position":"East lawn","altitude":24,"battery":72,"zone":"Firewood stand","object":"smoke","track":"S1","action":"smoke remains visible","text":"Smoke is still visible. No flames are visible."},
+    {"id":"S04","time":"2026-12-21T10:12:30+05:30","position":"West lawn","altitude":24,"battery":71,"zone":"Garden","object":null,"action":"firewood stand out of view","text":"The drone turns toward the garden. The firewood stand is out of view."}
+  ],
+  "Garage": [
+    {"id":"R01","time":"2026-12-21T10:04:00+05:30","position":"West lawn","altitude":25,"battery":79,"zone":"Garden","object":"person","track":"A1","action":"watering plants","text":"A person waters plants during the expected visit."},
+    {"id":"R02","time":"2026-12-21T10:04:30+05:30","position":"Driveway","altitude":24,"battery":78,"zone":"Garage","object":"person","track":"A2","action":"pulls the garage door handle","text":"A person pulls the garage door handle in the restricted zone."},
+    {"id":"R03","time":"2026-12-21T10:05:00+05:30","position":"West lawn","altitude":22,"battery":77,"zone":"Garden","object":null,"action":"garage out of view","text":"Trees block the view of the garage."}
+  ]
+}

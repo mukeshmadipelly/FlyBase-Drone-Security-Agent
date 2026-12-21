@@ -43,16 +43,21 @@ if state.cursor == len(frames):
     state.playing = False
 
 st.caption("GATEWATCH    /    DRONE 01    /    SIMULATED PATROL")
-page = st.segmented_control("Patrol", ["Midnight gate", "Garden history"],
+page = st.segmented_control("Patrol", ["Midnight gate", "Garden history", "Smoke safety", "Reinspection"],
                             default="Midnight gate", required=True, label_visibility="collapsed")
 if page == "Garden history":
     from garden_view import garden_page
     pause()
     garden_page()
     st.stop()
+if page in ("Smoke safety", "Reinspection"):
+    from incident_view import incident_page
+    pause()
+    incident_page("Smoke" if page == "Smoke safety" else "Garage")
+    st.stop()
 
 st.title("Midnight gate patrol")
-st.caption("20–21 Dec 2026 · UTC+05:30 · Rules run on the server as you replay the observations.")
+st.caption("Live · Rules only · Simulated inputs · 20–21 Dec 2026 · UTC+05:30")
 scene, monitor = st.columns([1.55, 1], gap="large")
 with monitor:
     st.subheader("Gate monitor")
@@ -68,6 +73,8 @@ with closing(index_patrol(frames[:state.cursor])) as db:
         st.markdown(f"**{current['id']} · {current['zone']}**   {current['time'][11:19]}")
         st.image(schematic(current), width="stretch")
         st.write(current["text"])
+        st.caption("Entry evidence · " + (", ".join(r["id"] for r in rows
+                   if r["event"].startswith("Truck entry")) or "No inward crossings yet"))
         st.caption(f"Drone over {current['position']} · {current['altitude']} m altitude · "
                    f"{current['battery']}% battery · {current['entries']} truck entries")
         st.slider("Replay frame", 1, len(frames), key="cursor", on_change=pause)
@@ -85,7 +92,7 @@ with closing(index_patrol(frames[:state.cursor])) as db:
                     text=f"{duration(current['seconds'])} observed continuously")
         st.caption("Quiet hours 22:00–06:00. Losing sight of the gate resets the timer.")
         if alert:
-            st.warning(f"**Rule alert · {alert['time'][11:19]}**\n\nLoitering at the main gate. "
+            st.warning(f"**Rule alert · {alert['time'][11:19]} · Medium severity**\n\nLoitering at the main gate. "
                        f"Observed for {duration(alert['seconds'])} at the trigger. "
                        "Identity and intent are unknown.")
             st.write("Review the supporting frames")

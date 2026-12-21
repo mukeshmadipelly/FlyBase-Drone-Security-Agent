@@ -110,7 +110,7 @@ class GardenTests(TestCase):
         from garden_view import show_history
         result, _ = assess(self.gate, None)
         self.gate["frames"][1]["object"] = "smoke"
-        with patch("garden_view.evaluate", return_value=(result, None, "now")), patch("garden_view.st") as ui:
+        with patch("garden_view.demo_assessment", return_value=(result, "live", "now")), patch("garden_view.st") as ui:
             show_history(self.gate, True)
             ui.error.assert_called_once_with("Rule alert · High severity")
 

@@ -1,81 +1,143 @@
 """Presentation for two fixed simulated histories. Only server secrets enable API calls."""
 from datetime import datetime, timezone
+from threading import Lock
+from time import monotonic
+from uuid import uuid4
 
 import streamlit as st
 
-from garden import MODEL, PROMPT, assess, paired_inputs, rule_check
+from garden import (MODEL, PROMPT, RUBRIC, assess, combined_result, observations,
+                    paired_inputs, rules_result, run_evaluation)
 
 
-@st.cache_data(ttl=1800, max_entries=2, show_spinner=False)
-def evaluate(case, configured, model, prompt):
-    # Two fixed inputs limit shared provider usage to one pair per cache window.
-    key = st.secrets["EXPLABS_API_KEY"] if configured else None
-    result, reason = assess(case, key)
-    return result, reason, datetime.now(timezone.utc).strftime("%H:%M UTC")
+@st.cache_data(ttl=1800, max_entries=6, show_spinner=False)
+def evaluate(case, configured, model, prompt, _key, _request_id):
+    # Streamlit ignores underscored arguments in the cache key. The original
+    # request ID distinguishes a fresh call from a shared cache hit.
+    result, reason = assess(case, _key)
+    return result, reason, datetime.now(timezone.utc).strftime("%H:%M UTC"), _request_id
 
 
-def show_history(case, configured):
-    approach, gap, current = case["frames"]
-    matched, triggers = rule_check(case)
-    st.subheader("Through the gate" if approach["zone"] == "Main gate" else "Over the fence")
-    st.markdown(f"**{approach['id']} · {approach['time'][11:16]}**  {approach['text']}")
-    if triggers:
-        st.error("Rule alert · High severity")
-        for frame_id, reason in triggers:
-            st.write(f"{frame_id} · {reason}")
-    else:
-        st.caption("Rules · No alert · " + ("Garden visit matches" if matched else "Outside visit scope"))
-
-    with st.spinner("Checking the history…"):
-        result, reason, stamp = evaluate(case, configured, MODEL, PROMPT)
-    if result is None:
-        st.warning(f"{reason}. No recording matches these observations. Rules remain active.")
-        return
+def demo_assessment(case, key):
+    request_id = uuid4().hex
+    result, reason, stamp, origin = evaluate(case, bool(key), MODEL, PROMPT, key, request_id)
     if reason:
-        st.info(f"Recorded fallback · gpt-6-luna · 21 Dec 2026\n\n{reason}. No live model verdict.")
-    else:
-        st.caption(f"Model result · {MODEL} · {stamp} · Cached for up to 30 minutes")
+        return result, "recorded" if result else "failed", reason
+    return result, "live" if request_id == origin else "cached", stamp
 
-    if triggers:
-        st.write("Additional AI assessment for this rule alert")
-    elif result.alert:
-        prefix = "AI-raised alert" if not reason else "AI-raised alert (recorded)"
-        st.warning(f"**{prefix}** · {result.severity.title()} severity")
+
+def model_key():
+    try:
+        return st.secrets.get("EXPLABS_API_KEY")
+    except FileNotFoundError:
+        return None
+
+
+def show_source(source, detail):
+    if source == "recorded":
+        st.info(f"Recorded fallback · gpt-6-luna · 21 Dec 2026\n\n{detail}. No live model verdict.")
+    elif source == "failed":
+        st.warning(f"Failed · {detail}. No model verdict. Rules remain active.")
     else:
-        st.success("No AI alert" + (" (recorded)" if reason else ""))
+        st.caption(f"{source.title()} · {MODEL} · {detail}")
+
+
+def show_history(case, key, rules_only=False, evaluation=None):
+    approach = case["frames"][0]
+    rules = rules_result(case)
+    st.subheader("Through the gate" if approach["zone"] == "Main gate" else "Over the fence")
+    st.caption("Live · Rules only" if rules_only else "Live · Rules")
+    if rules.alert:
+        st.error(f"Rule alert · {rules.severity.title()} severity")
+    else:
+        st.write("No rule alert · " + rules.label.title())
+    result = rules
+    if not rules_only:
+        if evaluation is None:
+            with st.spinner("Checking the history…"):
+                ai, source, detail = demo_assessment(case, key)
+        else:
+            ai, source = evaluation["ai"], evaluation["source"]
+            detail = evaluation["failure"] or "Uncached evaluation"
+        show_source(source, detail)
+        if ai:
+            result = combined_result(rules, ai)
+            suffix = " (recorded)" if source == "recorded" else ""
+            if not rules.alert:
+                if ai.alert:
+                    st.warning(f"**AI-raised alert{suffix}** · {ai.severity.title()} severity")
+                else:
+                    st.success("No AI alert" + suffix)
+        else:
+            st.caption("Live · Rule assessment only")
     st.markdown(f"**{result.label.title()}** · {result.confidence.title()} confidence")
     st.markdown("**Observed**")
-    for frame in (approach, gap, current):
-        if frame["id"] in result.evidence:
-            st.write(f"{frame['id']} · {frame['text']}")
+    for f in case["frames"]:
+        if f["id"] in result.evidence:
+            st.write(f"{f['id']} · {f['text']}")
     for title, text in (("Inferred", result.inference), ("Unknown", result.unknown),
                         ("Recommended action", result.recommendation)):
         st.markdown(f"**{title}**")
         st.text(text)
-    with st.expander("Inspect cited frames and telemetry"):
+    with st.expander("Inspect all input frames and telemetry"):
         for f in case["frames"]:
             st.write(f"**{f['id']} · {f['time'][11:19]} · {f['zone']}**")
             st.caption(f"Drone over {f['position']} · {f['altitude']} m · {f['battery']}% battery")
             st.write(f["text"])
 
 
+def compare_inputs(cases):
+    left, right = map(observations, cases)
+    if left["profile"] != right["profile"] or left["frames"][1:] != right["frames"][1:]:
+        raise ValueError("Comparison requires identical profiles, camera gap and current frame")
+    first, second = left["frames"][0], right["frames"][0]
+    fields = {"id": "Frame ID", "zone": "Zone", "action": "Action"}
+    if {k for k in first.keys() | second.keys() if first.get(k) != second.get(k)} != set(fields):
+        raise ValueError("Unexpected differences in the earlier observation")
+    return [{"Changed field": label, "Gate history": first[k], "Fence history": second[k]}
+            for k, label in fields.items()]
+
+
+@st.cache_resource
+def evaluation_window():
+    return Lock(), {"next": 0}
+
+
 def garden_page():
     cases = paired_inputs()
+    diff = compare_inputs(cases)
     profile = cases[0]["profile"]
     current = cases[0]["frames"][-1]
     st.title("Same garden, different history")
-    st.write("Only the first sighting changes. Compare how the route into the property affects the assessment.")
-    with st.container(border=True):
-        st.markdown(f"**{current['id']} · {current['time'][11:16]} · {current['zone']}**  {current['text']}")
-        st.write(f"Homeowner {profile['occupancy']} · {profile['visitor'].title()} expected "
-                 f"{profile['from'][11:16]}–{profile['until'][11:16]} via the {profile['visitor_entrance'].lower()}.")
-        st.caption("C02 · 09:59 · The camera turns away. Neither history establishes that the same person appears twice.")
-    try:
-        configured = bool(st.secrets.get("EXPLABS_API_KEY"))
-    except FileNotFoundError:
-        configured = False
-    for column, case in zip(st.columns(2, gap="large"), cases):
+    st.markdown("**Identical inputs checked** · Same profile, timestamps, telemetry, camera gap and current frame.")
+    st.write(f"{profile['visitor'].title()} scheduled {profile['from'][11:16]}–{profile['until'][11:16]} "
+             f"via the {profile['visitor_entrance'].lower()}. Homeowner {profile['occupancy']}.")
+    st.table(diff)
+    st.caption("Only the earlier sighting changes. Its ID is a citation, not evidence of identity. "
+               "Display captions are excluded from both assessments.")
+    st.write(f"C02 · 09:59 · Camera turns away.   {current['id']} · {current['time'][11:16]} · {current['text']}")
+    rules_only = st.radio("Assessment mode", ["Rules + AI", "Rules only"], horizontal=True, key="mode") == "Rules only"
+    key = None if rules_only else model_key()
+    with st.expander("Severity guide and comparison method"):
+        st.text(RUBRIC)
+        st.write("Confidence measures evidence strength. Severity measures potential harm and urgency.")
+        st.write("The baseline checks the visit window, activity, restricted areas and hazards. "
+                 "It has no fence rule. A dedicated rule could also detect this example.")
+    report = None
+    if st.button("Run fresh evaluation", disabled=not rules_only and not key):
+        lock, window = evaluation_window()
+        with lock:
+            allowed = rules_only or monotonic() >= window["next"]
+            if allowed and not rules_only:
+                window["next"] = monotonic() + 60
+        if allowed:
+            with st.spinner("Running both histories without cache or fallback…"):
+                report = run_evaluation(cases, key, rules_only=rules_only)
+            st.write(f"**Fresh evaluation** · {len(cases)} histories · {report['failures']} failures")
+        else:
+            st.warning("Evaluation not started. Wait up to one minute. Demo results below.")
+    st.caption("Fresh runs bypass both cache and recordings. One fresh AI pair per minute across this server. "
+               "Demo results may be cached for 30 minutes.")
+    for i, column in enumerate(st.columns(2, gap="large")):
         with column:
-            show_history(case, configured)
-    st.caption("The narrow rules check for smoke, fire and restricted-zone access. "
-               "A fence-crossing rule could also detect this example. It does not prove AI outperforms rules.")
+            show_history(cases[i], key, rules_only, report["runs"][i] if report else None)
