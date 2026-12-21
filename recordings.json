@@ -1,0 +1,22 @@
+{
+  "cf2e3c1e10cbf5b0d887e36f523eb96c4eea9eb01622320ace9f8f964f00379e": {
+    "label": "expected",
+    "confidence": "medium",
+    "alert": false,
+    "severity": "none",
+    "evidence": ["G01", "C02", "C03"],
+    "inference": "Both the entrance used and the work in the garden fit the scheduled visit.",
+    "unknown": "The camera lost sight of the approach. It cannot establish whether the person watering plants is the visitor who entered.",
+    "recommendation": "Log the activity and continue the scheduled patrol."
+  },
+  "015377f84a6e3e75918ea143199d829b514479368e553121d211cc1fe4d35117": {
+    "label": "suspicious",
+    "confidence": "medium",
+    "alert": true,
+    "severity": "medium",
+    "evidence": ["H01", "C02", "C03"],
+    "inference": "The scheduled garden work does not explain the earlier fence crossing. The crossing warrants a separate check.",
+    "unknown": "The two sightings may involve different people. The reason for using the fence and permission to enter are unknown.",
+    "recommendation": "Review the fence observation and confirm the arrival route with the scheduled visitor."
+  }
+}

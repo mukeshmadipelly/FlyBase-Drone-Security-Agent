@@ -6,7 +6,7 @@ import streamlit as st
 
 from patrol import THRESHOLDS, first_alert, index_patrol, read_frames, schematic, search
 
-st.set_page_config(page_title="Gatewatch | Midnight patrol", layout="wide")
+st.set_page_config(page_title="Gatewatch | Drone patrol", layout="wide")
 st.html("""<style>
 .block-container {max-width: 1220px; padding-top: 3.5rem}
 [data-testid="stImage"] img {border-radius: 12px}
@@ -43,6 +43,14 @@ if state.cursor == len(frames):
     state.playing = False
 
 st.caption("GATEWATCH    /    DRONE 01    /    SIMULATED PATROL")
+page = st.segmented_control("Patrol", ["Midnight gate", "Garden history"],
+                            default="Midnight gate", required=True, label_visibility="collapsed")
+if page == "Garden history":
+    from garden_view import garden_page
+    pause()
+    garden_page()
+    st.stop()
+
 st.title("Midnight gate patrol")
 st.caption("20–21 Dec 2026 · UTC+05:30 · Rules run on the server as you replay the observations.")
 scene, monitor = st.columns([1.55, 1], gap="large")

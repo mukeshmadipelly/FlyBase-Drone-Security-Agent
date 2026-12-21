@@ -1,0 +1,44 @@
+{
+  "profile": {
+    "occupancy": "away",
+    "visitor": "gardener",
+    "activity": "watering plants",
+    "zone": "Garden",
+    "from": "2026-12-21T09:00:00+05:30",
+    "until": "2026-12-21T12:00:00+05:30",
+    "visitor_entrance": "Main gate",
+    "restricted_zones": ["Garage"]
+  },
+  "approaches": [
+    {
+      "id": "G01", "time": "2026-12-21T09:58:00+05:30",
+      "position": "East lawn", "altitude": 25, "battery": 83,
+      "zone": "Main gate", "object": "person", "track": "T1",
+      "action": "walks in through the open main gate",
+      "text": "A person walks in through the open main gate."
+    },
+    {
+      "id": "H01", "time": "2026-12-21T09:58:00+05:30",
+      "position": "East lawn", "altitude": 25, "battery": 83,
+      "zone": "Fence", "object": "person", "track": "T1",
+      "action": "climbs over the perimeter fence into the property",
+      "text": "A person climbs over the perimeter fence into the property."
+    }
+  ],
+  "shared": [
+    {
+      "id": "C02", "time": "2026-12-21T09:59:00+05:30",
+      "position": "Driveway", "altitude": 26, "battery": 82,
+      "zone": "Driveway", "object": null,
+      "action": "camera faces the driveway, garden and perimeter out of view",
+      "text": "The camera turns to the driveway. The garden and perimeter are out of view."
+    },
+    {
+      "id": "C03", "time": "2026-12-21T10:00:00+05:30",
+      "position": "West lawn", "altitude": 24, "battery": 80,
+      "zone": "Garden", "object": "person", "track": "T2",
+      "action": "watering plants",
+      "text": "A person is watering plants in the garden."
+    }
+  ]
+}
