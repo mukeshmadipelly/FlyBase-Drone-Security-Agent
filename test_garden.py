@@ -63,6 +63,13 @@ class GardenTests(TestCase):
         self.assertIn("validation", reason)
         self.assertTrue(review.alert)
 
+    def test_expected_route_does_not_prove_permission(self):
+        output = assess(self.fence, None)[0].model_dump()
+        output["inference"] = "A fence crossing was unauthorized."
+        result, reason = assess(self.fence, "test", Mock(return_value=output))
+        self.assertEqual(reason, "Unsupported permission claim")
+        self.assertNotEqual(result.inference, output["inference"])
+
     def test_live_path_does_not_force_expected_alert(self):
         output = assess(self.fence, None)[0].model_dump()
         output.update(alert=False, severity="none", label="unexpected")

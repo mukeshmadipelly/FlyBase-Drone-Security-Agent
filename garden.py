@@ -16,7 +16,11 @@ sequence. Decide whether activity is expected, unexpected or suspicious, and ind
 whether it warrants a homeowner alert. Match permissions to time, place and action.
 Weigh the approach as well as the current activity. A camera turn breaks continuity.
 Never identify someone or assume two tracks are the same person. Do not infer intent
-as fact. Cite the earlier approach, the coverage gap and the current observation by
+as fact. The profile describes expectations, not proof of anybody's permission.
+Describe whether the activity and approach match or differ from the schedule and
+expected route. Never assert that entry or a person was authorized, unauthorized,
+permitted or illegal. Keep permission and identity explicitly unknown after a gap.
+Cite the earlier approach, the coverage gap and the current observation by
 their supplied IDs in evidence. Keep IDs out of prose. State one short inference,
 one remaining unknown and one proportionate recommendation. Use severity 'none'
 when there is no alert. Confidence describes support for the assessment, not severity.
@@ -87,6 +91,10 @@ def validate_result(case, result):
     for text in (assessment.inference, assessment.unknown, assessment.recommendation):
         if not text.strip() or len(text) > 600 or re.search(r"\b[A-Za-z]+\d{2,}\b", text):
             raise RejectedAssessment("Assessment text failed validation")
+    # These paired inputs establish a visitor schedule, never individual permission.
+    if re.search(r"\b(?:was|is|were|are)\s+(?:not\s+)?(?:un)?authori[sz]ed\b",
+                 assessment.inference, re.I):
+        raise RejectedAssessment("Unsupported permission claim")
     return assessment
 
 
