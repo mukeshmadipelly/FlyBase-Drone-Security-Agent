@@ -6,7 +6,7 @@ import re
 from typing import Literal
 
 from openai import APIError, OpenAI
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from patrol import ROOT
 
@@ -19,7 +19,15 @@ Never identify someone or assume two tracks are the same person. Do not infer in
 as fact. Cite the earlier approach, the coverage gap and the current observation by
 their supplied IDs in evidence. Keep IDs out of prose. State one short inference,
 one remaining unknown and one proportionate recommendation. Use severity 'none'
-when there is no alert. Confidence describes support for the assessment, not severity."""
+when there is no alert. Confidence describes support for the assessment, not severity.
+Reply only with a JSON object. Use these exact keys and lowercase choices:
+label (expected/unexpected/suspicious), confidence (low/medium/high), alert (boolean),
+severity (none/low/medium/high), evidence (array of all three frame ID strings once each),
+inference, unknown, recommendation (one sentence each). No markdown or extra keys."""
+
+
+class RejectedAssessment(ValueError):
+    """Only these fixed messages are safe to display. Never echo raw provider errors."""
 
 
 class Assessment(BaseModel):
@@ -73,39 +81,58 @@ def validate_result(case, result):
     assessment = Assessment.model_validate(result)
     expected = {f["id"] for f in case["frames"]}
     if set(assessment.evidence) != expected or len(assessment.evidence) != len(expected):
-        raise ValueError("The cited approach, gap and current frame must belong to this replay.")
+        raise RejectedAssessment("Evidence failed validation")
     if assessment.alert != (assessment.severity != "none"):
-        raise ValueError("Inconsistent alert and severity")
+        raise RejectedAssessment("Severity failed validation")
     for text in (assessment.inference, assessment.unknown, assessment.recommendation):
         if not text.strip() or len(text) > 600 or re.search(r"\b[A-Za-z]+\d{2,}\b", text):
-            raise ValueError("Invalid assessment text")
+            raise RejectedAssessment("Assessment text failed validation")
     return assessment
 
 
 def request_model(case, key):
     # Only the server can supply credentials. Never take a destination from the browser.
-    with OpenAI(api_key=key, base_url="https://api.experientiallabs.ai/v1",
+    if not isinstance(key, str) or not key.strip().isascii() or any(ch.isspace() for ch in key.strip()):
+        raise RejectedAssessment("Invalid server credential format")
+    schema = Assessment.model_json_schema()
+    schema["properties"]["evidence"]["items"]["enum"] = [f["id"] for f in case["frames"]]
+    with OpenAI(api_key=key.strip(), base_url="https://api.experientiallabs.ai/v1",
                 timeout=18, max_retries=0) as client:
         response = client.chat.completions.create(
             model=MODEL,
             messages=[{"role": "system", "content": PROMPT},
                       {"role": "user", "content": json.dumps(observations(case))}],
             response_format={"type": "json_schema", "json_schema": {
-                "name": "assessment", "strict": True, "schema": Assessment.model_json_schema()}},
+                "name": "assessment", "strict": True, "schema": schema}},
             max_tokens=1600,
         )
-    return json.loads(response.choices[0].message.content)
+    if not response.choices:
+        raise RejectedAssessment("No assessment returned")
+    choice = response.choices[0]
+    if choice.finish_reason == "length":
+        raise RejectedAssessment("Model response truncated")
+    content = choice.message.content
+    if not isinstance(content, str) or not content.strip():
+        raise RejectedAssessment("Empty model response")
+    return json.loads(content)
 
 
 def assess(case, key, request=request_model):
     if key:
         try:
             return validate_result(case, request(case, key)), None
+        except RejectedAssessment as exc:
+            reason = str(exc)
         except APIError as exc:
-            reason = ("Quota or rate limit reached" if getattr(exc, "status_code", None) == 429
-                      else "Provider unavailable")
+            reason = {400: "Provider rejected the request", 401: "Provider authentication failed",
+                      403: "Provider access denied", 429: "Quota or rate limit reached"}.get(
+                          getattr(exc, "status_code", None), "Provider unavailable")
+        except json.JSONDecodeError:
+            reason = "Invalid JSON response"
+        except ValidationError:
+            reason = "Response schema failed validation"
         except (ValueError, TypeError, IndexError, AttributeError, TimeoutError):
-            reason = "Model output failed validation"
+            reason = "Model request failed"
     else:
         reason = "Live model not configured"
     recordings = json.loads((ROOT / "recordings.json").read_text(encoding="utf-8"))

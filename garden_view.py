@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from garden import MODEL, assess, paired_inputs, rule_check
+from garden import MODEL, PROMPT, assess, paired_inputs, rule_check
 
 
 @st.cache_data(ttl=1800, max_entries=2, show_spinner=False)
-def evaluate(case, configured):
+def evaluate(case, configured, model, prompt):
     # Two fixed inputs limit shared provider usage to one pair per cache window.
     key = st.secrets["EXPLABS_API_KEY"] if configured else None
     result, reason = assess(case, key)
@@ -27,7 +27,7 @@ def show_history(case, configured):
         st.caption("Rules · No alert · " + ("Garden visit matches" if matched else "Outside visit scope"))
 
     with st.spinner("Checking the history…"):
-        result, reason, stamp = evaluate(case, configured)
+        result, reason, stamp = evaluate(case, configured, MODEL, PROMPT)
     if result is None:
         st.warning(f"{reason}. No recording matches these observations. Rules remain active.")
         return

@@ -83,6 +83,21 @@ class GardenTests(TestCase):
             self.assertEqual(fake.call_args.kwargs["model"], MODEL)
             sent = json.loads(fake.call_args.kwargs["messages"][1]["content"])
             self.assertEqual(sent, observations(self.fence))
+            schema = fake.call_args.kwargs["response_format"]["json_schema"]["schema"]
+            self.assertEqual(schema["properties"]["evidence"]["items"]["enum"], ["H01","C02","C03"])
+
+    def test_bad_provider_response_never_exposes_payload(self):
+        with patch("garden.OpenAI") as client:
+            create = client.return_value.__enter__.return_value.chat.completions.create
+            for finish, content, expected in (
+                    ("length", "", "Model response truncated"),
+                    ("stop", None, "Empty model response"),
+                    ("stop", "private response", "Invalid JSON response"),
+                    ("stop", '{"wrong":"private response"}', "Response schema failed validation")):
+                create.return_value.choices = [Mock(finish_reason=finish, message=Mock(content=content))]
+                result, reason = assess(self.fence, "test")
+                self.assertEqual(reason, expected)
+                self.assertTrue(result.alert)
 
     def test_safety_rule_visible_even_if_ai_returns_no_alert(self):
         from garden_view import show_history
