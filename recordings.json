@@ -1,42 +1,59 @@
 {
   "cf2e3c1e10cbf5b0d887e36f523eb96c4eea9eb01622320ace9f8f964f00379e": {
     "label": "expected",
-    "confidence": "high",
+    "confidence": "medium",
     "alert": false,
     "severity": "none",
-    "evidence": ["G01", "C02", "C03"],
-    "inference": "The entry time and main-gate approach, followed by garden watering during the scheduled window, match the expected activity, but continuity across the camera turn is not established.",
-    "unknown": "Whether the person observed entering and the person watering are the same, or whether either has permission, is unknown.",
-    "recommendation": "Continue routine monitoring of the garden and perimeter."
+    "evidence": [
+      "G01",
+      "C02",
+      "C03"
+    ],
+    "inference": "The observed entry used the scheduled Main gate during the visit window, and watering was observed in the scheduled Garden zone.",
+    "unknown": "The camera gap and different track IDs leave it unknown whether the person entering and the person watering are the same, and identity and permission remain unknown.",
+    "recommendation": "No alert is warranted; continue routine monitoring."
   },
   "015377f84a6e3e75918ea143199d829b514479368e553121d211cc1fe4d35117": {
     "label": "suspicious",
     "confidence": "high",
     "alert": true,
     "severity": "medium",
-    "evidence": ["H01", "C02", "C03"],
-    "inference": "The scheduled-time garden watering matches the profile, but the fence-climbing approach differs from the expected main-gate route; the camera turn breaks continuity with the later activity.",
-    "unknown": "Whether either person had permission, and whether the fence entrant is the person later watering, remain unknown.",
-    "recommendation": "Verify promptly whether the fence crossing was expected and check the property for any concern."
+    "evidence": [
+      "H01",
+      "C02",
+      "C03"
+    ],
+    "inference": "A person climbed the perimeter fence while the home was marked away, differing from the scheduled Main gate approach; later plant watering matched the scheduled time, place, and activity, but the camera view had a gap.",
+    "unknown": "Whether the fence climber and the gardener are the same person, and whether either had permission, remains unknown.",
+    "recommendation": "Verify the boundary breach promptly and review the site for any immediate access or safety concerns."
   },
   "44faecff8221e2b782f09d5f979284eb066ebd59c1c2341bad259c718a5c9289": {
     "label": "suspicious",
     "confidence": "high",
     "alert": true,
     "severity": "high",
-    "evidence": ["S01", "S02", "S03", "S04"],
-    "inference": "Garden watering matches the scheduled time, zone, and activity, while smoke persists beside the firewood and is not explained by the expected route; the camera turn breaks continuity.",
-    "unknown": "Whether the smoke indicates an active fire or another source is unknown, and no person or permission can be linked to it.",
-    "recommendation": "Alert the homeowner immediately and promptly verify the smoke and possible fire."
+    "evidence": [
+      "S01",
+      "S02",
+      "S03",
+      "S04"
+    ],
+    "inference": "The gardener’s activity matches the scheduled time, garden location, and watering task, but smoke beside the firewood is a potential safety hazard.",
+    "unknown": "The smoke’s source and whether there is an active fire remain unknown.",
+    "recommendation": "Alert the homeowner immediately and arrange a safe, prompt check of the firewood area; contact fire services if a fire is confirmed."
   },
   "b211ca6c09a39b13ec3d2d40b476decfc39df758e45a3c65545f68ad38344809": {
     "label": "suspicious",
     "confidence": "high",
     "alert": true,
     "severity": "medium",
-    "evidence": ["R01", "R02", "R03"],
-    "inference": "Garden watering matches the scheduled visit, but a person at the restricted garage pulls its handle, differing from the expected route and activity.",
-    "unknown": "Whether the garage door opened, and whether the person at the garage is connected to the earlier or later garden observation or has permission, remain unknown.",
-    "recommendation": "Verify the garage door and review the event promptly."
+    "evidence": [
+      "R01",
+      "R02",
+      "R03"
+    ],
+    "inference": "Watering in the scheduled Garden matches the profile, but a person was also observed in the restricted Garage area pulling the garage door handle, differing from the scheduled activity and expected route.",
+    "unknown": "Whether the garage door was opened or whether the person had permission is unknown.",
+    "recommendation": "Verify the garage door status and review the access concern promptly."
   }
 }

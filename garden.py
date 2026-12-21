@@ -22,6 +22,28 @@ RUBRIC = "\n".join(f"{level.title()} — {meaning}" for level, meaning in SEVERI
 PROMPT = """You assess a simulated residential patrol for a homeowner. Review the whole
 sequence. Decide whether activity is expected, unexpected or suspicious, and independently
 whether it warrants a homeowner alert. Match permissions to time, place and action.
+Expected means the current person matches a scheduled activity in the profile by time,
+place and action, with no observed contradiction of the stated entrance and no suspicious activity.
+Unexpected means no scheduled activity matches and there is no suspicious activity.
+Looking harmless does not make activity expected.
+Suspicious means the history shows a boundary breach, forced or restricted access,
+an observed entry-route mismatch during a scheduled visit, unscheduled entry while
+occupancy is 'away' or during quiet hours, loitering or a safety hazard.
+A visit includes its start and excludes its end. An observed person entry requires
+object 'person' with action 'enter' or 'walks in through the open main gate', or
+object 'person' with direction 'in'. Climbing and forced access take precedence.
+An entry-route mismatch means the entry zone differs from visitor_entrance during
+the visit window. An unscheduled entry falls outside any visit window.
+A truck entry is counted separately when object 'truck' has direction 'in' at
+'Main gate', unless the immediately preceding frame has the same track and direction 'in'.
+Quiet hours run from 22:00 inclusive to 06:00 exclusive in the frame's local time.
+Loitering means continuous observed presence of a person at 'Main gate' during
+quiet hours reaching at least profile.loiter_seconds (default 120 seconds,
+allowed 30 through 300 in 30-second steps). The first observation counts zero.
+Each link adds the whole seconds elapsed since the immediately preceding frame
+only when both observations qualify, the track matches, continuous_from equals
+that preceding frame's ID and the interval is at most 30 seconds.
+Any break resets the timer to zero. Unobserved time never counts.
 Weigh earlier activity as well as the current activity. A camera turn breaks continuity.
 Never identify someone or assume two tracks are the same person. Do not infer intent
 as fact. The profile describes expectations, not proof of anybody's permission.
