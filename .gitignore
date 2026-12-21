@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.env*
+.streamlit/secrets.toml
+*.sqlite*
+.openai/
+dist/
+*.tar
+*.pem
+*.key

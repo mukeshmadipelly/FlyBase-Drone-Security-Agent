@@ -1,0 +1,14 @@
+[
+  {"id":"F01","time":"2026-12-20T23:54:00+05:30","position":"East lawn","altitude":28,"battery":82,"zone":"Main gate","text":"A blue pickup crosses the gate into the driveway.","object":"truck","color":"blue","type":"pickup","direction":"in","track":"V1"},
+  {"id":"F02","time":"2026-12-20T23:54:05+05:30","position":"East lawn","altitude":28,"battery":82,"zone":"Main gate","text":"The rear of the pickup clears the gate.","object":"truck","color":"blue","type":"pickup","direction":"in","track":"V1"},
+  {"id":"F03","time":"2026-12-20T23:55:00+05:30","position":"Driveway","altitude":25,"battery":80,"zone":"Main gate","text":"A blue pickup crosses out toward the road.","object":"truck","color":"blue","type":"pickup","direction":"out","track":"V2"},
+  {"id":"F04","time":"2026-12-20T23:56:00+05:30","position":"Driveway","altitude":25,"battery":78,"zone":"Main gate","text":"A blue pickup crosses inward again. Vehicle identity is unconfirmed.","object":"truck","color":"blue","type":"pickup","direction":"in","track":"V3"},
+  {"id":"F05","time":"2026-12-20T23:56:30+05:30","position":"Driveway","altitude":25,"battery":77,"zone":"Main gate","text":"A person is visible beside the gatepost.","object":"person","track":"P1"},
+  {"id":"F06","time":"2026-12-20T23:57:00+05:30","position":"West lawn","altitude":22,"battery":76,"zone":"Garden","text":"The camera faces the garden. The gate is out of view.","object":null},
+  {"id":"F07","time":"2026-12-20T23:58:00+05:30","position":"East lawn","altitude":26,"battery":74,"zone":"Main gate","text":"A person is visible at the gate. A new observation starts.","object":"person","track":"P2"},
+  {"id":"F08","time":"2026-12-20T23:58:30+05:30","position":"East lawn","altitude":26,"battery":73,"zone":"Main gate","text":"The person remains in view beside the gatepost.","object":"person","track":"P2","continuous_from":"F07"},
+  {"id":"F09","time":"2026-12-20T23:59:00+05:30","position":"East lawn","altitude":26,"battery":72,"zone":"Main gate","text":"The person is still visible by the gate.","object":"person","track":"P2","continuous_from":"F08"},
+  {"id":"F10","time":"2026-12-20T23:59:30+05:30","position":"East lawn","altitude":25,"battery":71,"zone":"Main gate","text":"The camera continues to follow the person at the gate.","object":"person","track":"P2","continuous_from":"F09"},
+  {"id":"F11","time":"2026-12-21T00:00:00+05:30","position":"East lawn","altitude":25,"battery":70,"zone":"Main gate","text":"The person remains beside the gate at midnight.","object":"person","track":"P2","continuous_from":"F10"},
+  {"id":"F12","time":"2026-12-21T00:00:30+05:30","position":"East lawn","altitude":25,"battery":69,"zone":"Main gate","text":"The person remains visible after midnight.","object":"person","track":"P2","continuous_from":"F11"}
+]
