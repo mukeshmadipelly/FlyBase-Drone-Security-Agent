@@ -41,7 +41,7 @@ class AssessmentTests(TestCase):
         for a, b in zip(baseline["runs"], hybrid["runs"]):
             self.assertEqual(a["input"], b["input"])
             self.assertEqual(a["result"], b["rules"])
-            self.assertFalse(a["result"].alert)
+        self.assertEqual([r["result"].alert for r in baseline["runs"]], [False, True])
 
     def test_evaluation_preserves_mandatory_alert_when_model_disagrees(self):
         from garden import run_evaluation, assess

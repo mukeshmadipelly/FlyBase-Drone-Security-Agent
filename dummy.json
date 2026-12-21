@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sample-01",
+    "profile": {
+      "occupancy": "home",
+      "visitor": null,
+      "activity": null,
+      "zone": null,
+      "from": null,
+      "until": null,
+      "visitor_entrance": null,
+      "restricted_zones": []
+    },
+    "frames": [
+      {
+        "id": "B01",
+        "time": "2026-12-18T15:30:00+05:30",
+        "position": "Courtyard",
+        "altitude": 18,
+        "battery": 81,
+        "zone": "Patio",
+        "object": "balloon",
+        "track": "B1",
+        "action": "drifts past the patio chairs",
+        "text": "A bright balloon drifts past two patio chairs."
+      }
+    ],
+    "expected": {
+      "label": "unexpected",
+      "alert": false,
+      "confidence": "medium"
+    }
+  }
+]

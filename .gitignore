@@ -8,3 +8,5 @@ dist/
 *.tar
 *.pem
 *.key
+evaluation-runs/
+private/

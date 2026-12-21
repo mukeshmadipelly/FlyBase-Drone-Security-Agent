@@ -1,0 +1,34 @@
+[
+  {
+    "id": "",
+    "profile": {
+      "occupancy": "",
+      "visitor": null,
+      "activity": null,
+      "zone": null,
+      "from": null,
+      "until": null,
+      "visitor_entrance": null,
+      "restricted_zones": []
+    },
+    "frames": [
+      {
+        "id": "",
+        "time": "",
+        "position": "",
+        "altitude": null,
+        "battery": null,
+        "zone": "",
+        "object": null,
+        "track": null,
+        "action": "",
+        "text": ""
+      }
+    ],
+    "expected": {
+      "label": "",
+      "alert": null,
+      "confidence": ""
+    }
+  }
+]

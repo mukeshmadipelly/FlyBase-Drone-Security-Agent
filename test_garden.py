@@ -18,8 +18,9 @@ class GardenTests(TestCase):
         self.assertEqual(self.gate["profile"], self.fence["profile"])
         self.assertEqual(self.gate["frames"][1:], self.fence["frames"][1:])
         self.assertNotEqual(self.gate["frames"][0]["action"], self.fence["frames"][0]["action"])
+        self.assertEqual(rule_check(self.gate), (True, []))
+        self.assertEqual(rule_check(self.fence), (True, [("H01", "Boundary climbing")]))
         for case in (self.gate, self.fence):
-            self.assertEqual(rule_check(case), (True, []))
             for frame in observations(case)["frames"]:
                 self.assertNotIn("text", frame)
                 self.assertNotIn("label", frame)
@@ -28,7 +29,34 @@ class GardenTests(TestCase):
         self.gate["profile"]["until"] = self.gate["frames"][-1]["time"]
         self.assertFalse(rule_check(self.gate)[0])
         self.fence["frames"][-1]["zone"] = "Garage"
-        self.assertEqual(rule_check(self.fence), (False, [("C03", "Restricted zone")]))
+        self.assertEqual(rule_check(self.fence), (False, [("H01", "Boundary climbing"),
+                                                         ("C03", "Restricted zone")]))
+
+    def test_access_rules_use_observed_actions_and_scope_at_time_of_entry(self):
+        from garden import rules_result
+        approach = self.gate["frames"][0]
+        approach.update(zone="Side wall", action="climb_fence", id="X5")
+        result = rules_result(self.gate)
+        self.assertEqual((result.label, result.severity, result.evidence), ("suspicious", "medium", ["X5"]))
+        approach.update(action="standing beside fence")
+        self.assertFalse(rules_result(self.gate).alert)
+        approach.update(action="enter")
+        self.assertTrue(rules_result(self.gate).alert)
+        approach.update(zone="Main gate")
+        self.assertFalse(rules_result(self.gate).alert)
+        self.gate["profile"]["from"] = self.gate["frames"][-1]["time"]
+        self.assertTrue(rules_result(self.gate).alert)
+        approach.update(action="force_door")
+        self.gate["profile"]["occupancy"] = "home"
+        self.assertTrue(rules_result(self.gate).alert)
+
+    def test_same_gate_timer_in_baseline(self):
+        from garden import rules_result
+        from patrol import read_frames
+        self.gate["frames"] = read_frames()[6:]
+        self.assertEqual(rules_result(self.gate).evidence, ["F07", "F08", "F09", "F10", "F11"])
+        self.gate["frames"][2].pop("continuous_from")
+        self.assertFalse(rules_result(self.gate).alert)
 
     def test_recorded_review_uses_the_matching_evidence(self):
         for case, expected in ((self.gate, False), (self.fence, True)):
@@ -120,7 +148,9 @@ class GardenTests(TestCase):
             app.segmented_control[0].set_value("Garden history").run()
             self.assertFalse(app.exception)
             self.assertEqual(sum("Recorded fallback · gpt-6-luna" in i.value for i in app.info), 2)
-            self.assertEqual(sum("AI-raised alert (recorded)" in w.value for w in app.warning), 1)
+            self.assertIn("Rule alert · Medium severity", app.error[0].value)
+            self.assertTrue(any("Boundary climbing" in m.value for m in app.markdown))
+            self.assertFalse(any("AI-raised alert" in w.value for w in app.warning))
             self.assertEqual(len(app.success), 1)
             app.segmented_control[0].set_value("Midnight gate").run()
             self.assertFalse(app.exception)

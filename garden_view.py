@@ -49,6 +49,7 @@ def show_history(case, key, rules_only=False, evaluation=None):
     st.caption("Live · Rules only" if rules_only else "Live · Rules")
     if rules.alert:
         st.error(f"Rule alert · {rules.severity.title()} severity")
+        st.write(f"{rules.inference} Rule evidence · {', '.join(rules.evidence)}")
     else:
         st.write("No rule alert · " + rules.label.title())
     result = rules
@@ -63,11 +64,19 @@ def show_history(case, key, rules_only=False, evaluation=None):
         if ai:
             result = combined_result(rules, ai)
             suffix = " (recorded)" if source == "recorded" else ""
-            if not rules.alert:
-                if ai.alert:
-                    st.warning(f"**AI-raised alert{suffix}** · {ai.severity.title()} severity")
-                else:
-                    st.success("No AI alert" + suffix)
+            if rules.alert:
+                st.write(f"AI review · {ai.label.title()} · {ai.confidence.title()} confidence · " +
+                         (f"{ai.severity.title()} severity" if ai.alert else "No AI alert"))
+                st.caption("The rule alert remains active. The higher severity applies.")
+                with st.expander("Inspect the AI review"):
+                    st.write(f"Evidence · {', '.join(ai.evidence)}")
+                    st.text(ai.inference)
+                    st.text(ai.unknown)
+                    st.text(ai.recommendation)
+            elif ai.alert:
+                st.warning(f"**AI-raised alert{suffix}** · {ai.severity.title()} severity")
+            else:
+                st.success("No AI alert" + suffix)
         elif evaluation is not None:
             return
         else:
@@ -115,6 +124,8 @@ def garden_page():
     st.write(f"{profile['visitor'].title()} scheduled {profile['from'][11:16]}–{profile['until'][11:16]} "
              f"via the {profile['visitor_entrance'].lower()}. Homeowner {profile['occupancy']}.")
     st.table(diff)
+    st.write("Rules catch the fence climb even when the later garden work matches the schedule. "
+             "The gate history raises no rule alert. Compare how the model explains the gap.")
     st.caption("Only the earlier sighting changes. Its ID is a citation, not evidence of identity. "
                "Display captions are excluded from both assessments.")
     st.write(f"C02 · 09:59 · Camera turns away.   {current['id']} · {current['time'][11:16]} · {current['text']}")
@@ -123,8 +134,9 @@ def garden_page():
     with st.expander("Severity guide and comparison method"):
         st.text(RUBRIC)
         st.write("Confidence measures evidence strength. Severity measures potential harm and urgency.")
-        st.write("The baseline checks the visit window, activity, restricted areas and hazards. "
-                 "It has no fence rule. A dedicated rule could also detect this example.")
+        st.write("Rules check scheduled activity, entry time and route, boundary climbing, forced access, "
+                 "restricted areas, sustained night-time gate presence, smoke and fire. "
+                 "A later visit match cannot cancel an earlier alert.")
     report = None
     fresh = st.button("Run fresh evaluation", disabled=not rules_only and not key)
     st.caption("Fresh runs bypass both cache and recordings. One fresh AI pair per minute across this server. "

@@ -1,4 +1,5 @@
 """Compare the same garden observation against two different approach histories."""
+from contextlib import closing
 from datetime import datetime
 import hashlib
 import json
@@ -8,7 +9,7 @@ from typing import Literal
 from openai import APIError, OpenAI
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from patrol import ROOT
+from patrol import ROOT, first_alert, index_patrol, search
 
 MODEL = "gpt-6-luna"
 SEVERITY = {
@@ -74,19 +75,50 @@ def fingerprint(case):
     return hashlib.sha256(payload).hexdigest()
 
 
+def in_window(profile, when):
+    return (bool(profile.get("from") and profile.get("until"))
+            and datetime.fromisoformat(profile["from"]) <= when < datetime.fromisoformat(profile["until"]))
+
+
+# Controlled action values, including the original public fixture vocabulary.
+# Only structured fields are inspected. Captions never trigger a rule.
+CLIMBS = {"climb_fence", "climb_wall", "climb_gate", "climbs over the perimeter fence into the property"}
+ENTRIES = {"enter", "walks in through the open main gate"}
+FORCED = {"force_entry", "force_door", "force_window", "break_lock", "break_window"}
+
+
 def rule_check(case):
     facts = observations(case)
     profile, rows = facts["profile"], facts["frames"]
     current = rows[-1]
     when = datetime.fromisoformat(current["time"])
-    matched = (datetime.fromisoformat(profile["from"]) <= when < datetime.fromisoformat(profile["until"])
-               and current["zone"] == profile["zone"] and current["action"] == profile["activity"])
+    matched = (in_window(profile, when) and current["object"] == "person"
+               and current["zone"] == profile["zone"] and current.get("action") == profile["activity"])
     triggers = []
     for row in rows:
-        if row["object"] in ("smoke", "fire"):
+        kind, action = row["object"], row.get("action", "")
+        if kind in ("smoke", "fire"):
             triggers.append((row["id"], "Safety hazard"))
-        if row["object"] == "person" and row["zone"] in profile["restricted_zones"]:
+        if kind in ("person", "car", "truck", "vehicle") and row["zone"] in profile["restricted_zones"]:
             triggers.append((row["id"], "Restricted zone"))
+        if kind != "person":
+            continue
+        if action in CLIMBS:
+            triggers.append((row["id"], "Boundary climbing"))
+        elif action in FORCED:
+            triggers.append((row["id"], "Forced access"))
+        elif action in ENTRIES or row.get("direction") == "in":
+            entry = datetime.fromisoformat(row["time"])
+            if in_window(profile, entry):
+                if row["zone"] != profile["visitor_entrance"]:
+                    triggers.append((row["id"], "Entry outside expected route"))
+            elif profile["occupancy"] == "away" or entry.hour >= 22 or entry.hour < 6:
+                triggers.append((row["id"], "Unscheduled entry while away or during quiet hours"))
+    if any(row.get("continuous_from") for row in rows):
+        with closing(index_patrol(rows)) as db:
+            loitering = first_alert(search(db), profile.get("loiter_seconds", 120))
+        if loitering:
+            triggers.extend((fid, "Gate loitering") for fid in loitering["evidence"])
     return matched, triggers
 
 
@@ -97,8 +129,9 @@ def rules_result(case):
         return Assessment(
             label="suspicious", confidence="high", alert=True,
             severity="high" if hazard else "medium",
-            evidence=[fid for fid, _ in triggers],
-            inference="Possible immediate safety hazard." if hazard else "Restricted area accessed.",
+            evidence=list(dict.fromkeys(fid for fid, _ in triggers)),
+            inference="Possible immediate safety hazard." if hazard else
+                      ", ".join(dict.fromkeys(reason for _, reason in triggers)) + ".",
             unknown="Cause and current extent unknown." if hazard else "Identity and permission unknown.",
             recommendation="Alert the homeowner immediately." if hazard else "Verify access promptly.",
         )
@@ -127,7 +160,7 @@ def validate_result(case, result):
     return assessment
 
 
-def request_model(case, key):
+def request_model(case, key, *, capture=None):
     # Only the server can supply credentials. Never take a destination from the browser.
     if not isinstance(key, str) or not key.strip().isascii() or any(ch.isspace() for ch in key.strip()):
         raise RejectedAssessment("Invalid server credential format")
@@ -143,6 +176,8 @@ def request_model(case, key):
                 "name": "assessment", "strict": True, "schema": schema}},
             max_tokens=1600,
         )
+    if capture is not None:
+        capture(response.model_dump(mode="json"))
     if not response.choices:
         raise RejectedAssessment("No assessment returned")
     choice = response.choices[0]
