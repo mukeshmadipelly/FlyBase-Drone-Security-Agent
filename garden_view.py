@@ -32,7 +32,7 @@ def show_history(case, configured):
         st.warning(f"{reason}. No recording matches these observations. Rules remain active.")
         return
     if reason:
-        st.info(f"Recorded fallback · Codex review\n\n{reason}. No live model verdict.")
+        st.info(f"Recorded fallback · gpt-6-luna · 21 Dec 2026\n\n{reason}. No live model verdict.")
     else:
         st.caption(f"Model result · {MODEL} · {stamp} · Cached for up to 30 minutes")
 

@@ -5,18 +5,18 @@
     "alert": false,
     "severity": "none",
     "evidence": ["G01", "C02", "C03"],
-    "inference": "Both the entrance used and the work in the garden fit the scheduled visit.",
-    "unknown": "The camera lost sight of the approach. It cannot establish whether the person watering plants is the visitor who entered.",
-    "recommendation": "Log the activity and continue the scheduled patrol."
+    "inference": "The approach through the scheduled main gate and the watering in the garden match the expected time, route, and activity, but the camera turn breaks continuity.",
+    "unknown": "Whether the person observed on approach and the person later watering are the same, or whether either had permission, remains unknown.",
+    "recommendation": "No alert is warranted; continue routine monitoring without assuming identity or permission."
   },
   "015377f84a6e3e75918ea143199d829b514479368e553121d211cc1fe4d35117": {
     "label": "suspicious",
-    "confidence": "medium",
+    "confidence": "high",
     "alert": true,
-    "severity": "medium",
+    "severity": "low",
     "evidence": ["H01", "C02", "C03"],
-    "inference": "The scheduled garden work does not explain the earlier fence crossing. The crossing warrants a separate check.",
-    "unknown": "The two sightings may involve different people. The reason for using the fence and permission to enter are unknown.",
-    "recommendation": "Review the fence observation and confirm the arrival route with the scheduled visitor."
+    "inference": "The fence-climbing approach differs from the expected Main gate route, while the current garden watering matches the scheduled activity.",
+    "unknown": "The camera gap leaves whether the person now watering is the earlier person and whether they have permission unknown.",
+    "recommendation": "Check the live view or contact the scheduled gardener to verify the activity."
   }
 }

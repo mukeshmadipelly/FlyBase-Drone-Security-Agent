@@ -119,7 +119,7 @@ class GardenTests(TestCase):
             app = AppTest.from_file(str(Path(__file__).with_name("app.py")), default_timeout=30).run()
             app.segmented_control[0].set_value("Garden history").run()
             self.assertFalse(app.exception)
-            self.assertEqual(sum("Recorded fallback" in i.value for i in app.info), 2)
+            self.assertEqual(sum("Recorded fallback · gpt-6-luna" in i.value for i in app.info), 2)
             self.assertEqual(sum("AI-raised alert (recorded)" in w.value for w in app.warning), 1)
             self.assertEqual(len(app.success), 1)
             app.segmented_control[0].set_value("Midnight gate").run()
