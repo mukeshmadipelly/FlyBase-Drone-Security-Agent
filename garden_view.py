@@ -68,6 +68,8 @@ def show_history(case, key, rules_only=False, evaluation=None):
                     st.warning(f"**AI-raised alert{suffix}** · {ai.severity.title()} severity")
                 else:
                     st.success("No AI alert" + suffix)
+        elif evaluation is not None:
+            return
         else:
             st.caption("Live · Rule assessment only")
     st.markdown(f"**{result.label.title()}** · {result.confidence.title()} confidence")
@@ -124,7 +126,12 @@ def garden_page():
         st.write("The baseline checks the visit window, activity, restricted areas and hazards. "
                  "It has no fence rule. A dedicated rule could also detect this example.")
     report = None
-    if st.button("Run fresh evaluation", disabled=not rules_only and not key):
+    fresh = st.button("Run fresh evaluation", disabled=not rules_only and not key)
+    st.caption("Fresh runs bypass both cache and recordings. One fresh AI pair per minute across this server. "
+               "Demo results may be cached for 30 minutes.")
+    summary = st.empty()
+    results = st.empty()
+    if fresh:
         lock, window = evaluation_window()
         with lock:
             allowed = rules_only or monotonic() >= window["next"]
@@ -133,11 +140,9 @@ def garden_page():
         if allowed:
             with st.spinner("Running both histories without cache or fallback…"):
                 report = run_evaluation(cases, key, rules_only=rules_only)
-            st.write(f"**Fresh evaluation** · {len(cases)} histories · {report['failures']} failures")
+            summary.markdown(f"**Fresh evaluation** · {len(cases)} histories · {report['failures']} failures")
         else:
-            st.warning("Evaluation not started. Wait up to one minute. Demo results below.")
-    st.caption("Fresh runs bypass both cache and recordings. One fresh AI pair per minute across this server. "
-               "Demo results may be cached for 30 minutes.")
-    for i, column in enumerate(st.columns(2, gap="large")):
+            summary.warning("Evaluation not started. Wait up to one minute. Demo results below.")
+    for i, column in enumerate(results.container().columns(2, gap="large")):
         with column:
             show_history(cases[i], key, rules_only, report["runs"][i] if report else None)

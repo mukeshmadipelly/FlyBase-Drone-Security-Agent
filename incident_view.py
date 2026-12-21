@@ -74,7 +74,11 @@ def incident_page(name):
                  column_config={"Observation": st.column_config.TextColumn(width="large")})
     with st.expander("Severity guide"):
         st.text(RUBRIC)
-    if mode == "Rules + AI":
+    # Replace the prior run's output before waiting for any network response.
+    review = st.empty()
+    if mode == "Rules only":
+        return
+    with review.container():
         st.subheader("AI review of the original incident")
         st.caption("Both modes use the patrol through the coverage gap. The later simulator response is excluded.")
         with st.spinner("Reviewing the same patrol observations…"):

@@ -98,7 +98,6 @@ class AssessmentTests(TestCase):
         from garden_view import demo_assessment
         from garden import assess
         from unittest.mock import patch, Mock
-        import json
         case = paired_inputs()[0]
         response = assess(case, None)[0]
         with patch("garden.OpenAI") as client:
@@ -112,9 +111,11 @@ class AssessmentTests(TestCase):
 
     def test_rules_only_view_and_exact_history_difference(self):
         from streamlit.testing.v1 import AppTest
+        from unittest.mock import patch
         from pathlib import Path
         ui = AppTest.from_file(str(Path(__file__).with_name("app.py")), default_timeout=30).run()
-        ui.segmented_control[0].set_value("Garden history").run()
+        with patch("streamlit.secrets", {}):
+            ui.segmented_control[0].set_value("Garden history").run()
         ui.radio(key="mode").set_value("Rules only").run()
         self.assertFalse(ui.exception)
         self.assertEqual(sum("Live · Rules only" in c.value for c in ui.caption), 2)
@@ -140,3 +141,42 @@ class AssessmentTests(TestCase):
             self.assertTrue(any("Resolved by homeowner" in m.value for m in ui.markdown))
             ui.segmented_control[0].set_value("Reinspection").run()
             self.assertTrue(any("Open" in m.value for m in ui.markdown))
+
+    def test_matching_recorded_review_exists_for_each_public_replay(self):
+        from incidents import load_scenario
+        from garden import assess
+        for case in [*paired_inputs(), load_scenario("Garage"), load_scenario("Smoke")]:
+            result, reason = assess(case, None)
+            self.assertTrue(reason)
+            self.assertIsNotNone(result)
+            self.assertEqual(set(result.evidence), {f["id"] for f in case["frames"]})
+
+    def test_pair_comparison_rejects_current_frame_or_profile_changes(self):
+        from garden_view import compare_inputs
+        from copy import deepcopy
+        for change in ("battery", "occupancy"):
+            gate, fence = paired_inputs()
+            fence = deepcopy(fence)
+            if change == "battery":
+                fence["frames"][-1]["battery"] -= 1
+            else:
+                fence["profile"]["occupancy"] = "unknown"
+            with self.assertRaises(ValueError):
+                compare_inputs([gate, fence])
+
+    def test_failed_fresh_evaluation_shows_no_substitute_verdict(self):
+        from pathlib import Path
+        from streamlit.testing.v1 import AppTest
+        from unittest.mock import patch
+        with patch("streamlit.secrets", {"EXPLABS_API_KEY": "test"}), patch("garden.OpenAI") as client:
+            provider = client.return_value.__enter__.return_value.chat.completions.create
+            provider.side_effect = TimeoutError
+            ui = AppTest.from_file(str(Path(__file__).with_name("app.py")), default_timeout=30).run()
+            ui.segmented_control[0].set_value("Garden history").run()
+            self.assertEqual(len(ui.info), 2)
+            next(b for b in ui.button if b.label == "Run fresh evaluation").click().run()
+            self.assertFalse(ui.exception)
+            self.assertTrue(any("2 failures" in m.value for m in ui.markdown))
+            self.assertFalse(ui.info)
+            self.assertEqual(sum("Failed" in m.value for m in ui.warning), 2)
+            self.assertFalse(any("**Observed**" in m.value for m in ui.markdown))
