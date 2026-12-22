@@ -1,5 +1,6 @@
 """Frame search and bounded, session-local Q&A for simulated patrols and clips."""
 from collections import deque
+from datetime import datetime, time
 import json
 from threading import Lock
 from time import monotonic
@@ -68,6 +69,11 @@ def index_panel(case, scope, images=None):
     times = [f["time"] for f in rows]
     labels = {f["time"]: stamp(f) for f in rows}
     st.subheader("Frame index")
+    if not images:
+        with st.expander("Last view of each observed zone"):
+            st.caption("End of this replay · A last sighting cannot confirm current conditions.")
+            for zone, frame in {r["zone"]: r for r in rows}.items():
+                st.text(f"{stamp(frame)}   {zone} · {frame['id']}")
     a, b, c = st.columns([1.1, 1, 1])
     kind = a.selectbox("Object", [None, *options], format_func=lambda x: x.title() if x else "All",
                        key=scope+"kind")
@@ -167,6 +173,57 @@ def visit_result(case, saved, scope):
         citations(case["frames"], ai.evidence)
 
 
+def compare_profile(case, scope):
+    with st.expander("Try a different property profile"):
+        st.caption("Separate experiment on these frames. The original summary and conversation stay unchanged.")
+        p = case["profile"]
+        day = datetime.fromisoformat(case["frames"][0]["time"])
+        choices = ["home", "away", "unknown"]
+        zones = sorted({"Main gate", "Fence", "Garage", "Garden", "Driveway", "Patio", "Lawn",
+                        "Firewood stand", *p["restricted_zones"], *[f["zone"] for f in case["frames"]]})
+        with st.form("profile"+scope):
+            a, b = st.columns(2)
+            occupancy = a.selectbox("Occupancy", choices, index=choices.index(p["occupancy"]))
+            restricted = b.multiselect("Restricted zones", zones, default=p["restricted_zones"])
+            visitor = a.text_input("Visitor role", p.get("visitor") or "", max_chars=48).strip()
+            activity = b.text_input("Scheduled action", p.get("activity") or "", max_chars=80).strip()
+            entrance = a.selectbox("Entrance", zones, index=zones.index(p.get("visitor_entrance") or "Main gate"))
+            zone = b.selectbox("Work area", zones, index=zones.index(p.get("zone") or "Garden"))
+            start = a.time_input("Visit begins", datetime.fromisoformat(p["from"]).time() if p.get("from") else time(9))
+            end = b.time_input("Visit ends", datetime.fromisoformat(p["until"]).time() if p.get("until") else time(12))
+            st.caption("Same local date. Leave role and action blank for no visit. Avoid personal information.")
+            include_ai = st.checkbox("Include a fresh AI assessment")
+            submitted = st.form_submit_button("Check changed profile")
+        if not submitted:
+            return
+        if bool(visitor) != bool(activity) or (visitor and start >= end):
+            st.warning("Enter both role and action with an end after the start, or leave both blank.")
+            return
+        def iso(t):
+            return datetime.combine(day.date(),t,day.tzinfo).isoformat() if visitor else None
+        changed = {"frames": case["frames"], "profile": {
+            "occupancy": occupancy, "restricted_zones": restricted,
+            "visitor": visitor or None, "activity": activity or None, "zone": zone if visitor else None,
+            "visitor_entrance": entrance if visitor else None, "from": iso(start), "until": iso(end)}}
+        rules = rules_result(changed)
+        announce = st.warning if rules.alert else st.info
+        announce(f"Live rules · {rules.label.title()} · {rules.severity.title()} severity · "
+                 f"{rules.inference} Frames {', '.join(rules.evidence)}")
+        if include_ai:
+            reason = reserve()
+            if not reason:
+                with st.spinner("Reviewing the changed profile…"):
+                    ai, reason = assess(changed, model_key(), allow_recording=False)
+            if reason:
+                st.warning(reason + " No saved assessment used.")
+            else:
+                final = combined_result(rules, ai)
+                st.write(f"Live rules + AI · {final.label.title()} · {final.severity.title()} severity")
+                st.text(ai.inference)
+                st.text(ai.unknown)
+                citations(changed["frames"], ai.evidence)
+
+
 def desk():
     st.title("Patrol review")
     st.caption("Simulation library · Select a patrol to search its frames and ask follow-up questions.")
@@ -189,6 +246,7 @@ def desk():
                 st.info("Refresh to request a summary.")
     if name in ("Unusual visitor", "Driveway review"):
         visit_result(case, recorded, scope)
+        st.caption("Evidence limit · Different tracks cannot establish how many individuals were present.")
     elif name == "Midnight gate":
         alert = case["rule_alert"]
         if alert:
@@ -207,6 +265,8 @@ def desk():
         index_panel(case, scope)
     with right:
         question_panel(case, scope, recorded)
+    if name != "Midnight gate":
+        compare_profile(case, scope)
 
 
 def video_page():
