@@ -5,6 +5,7 @@ import time
 import streamlit as st
 
 from patrol import THRESHOLDS, first_alert, index_patrol, read_frames, schematic, search
+from agent_panel import header, show_agent
 
 st.set_page_config(page_title="Gatewatch | Drone patrol", layout="wide")
 st.html("""<style>
@@ -42,12 +43,11 @@ if state.pop("advance", False) and state.playing:
 if state.cursor == len(frames):
     state.playing = False
 
-st.html("""<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d8e6e5;padding-bottom:12px;margin-bottom:4px">
-<div style="font-weight:750;letter-spacing:2px;color:#00695f">◉ &nbsp;GATEWATCH</div>
-<div style="font-size:13px;color:#536778">Residential patrol &nbsp; / &nbsp; Analyst console</div></div>""")
-page = st.segmented_control("Patrol", ["Midnight gate", "Garden history", "Smoke safety", "Reinspection",
-                                       "Patrol review", "Video"],
-                            default="Midnight gate", required=True, label_visibility="collapsed")
+page = header()
+if page == "Agent":
+    pause()
+    show_agent(page)
+    st.stop()
 if page in ("Patrol review", "Video"):
     from patrol_review import desk, video_page
     pause()
@@ -55,17 +55,20 @@ if page in ("Patrol review", "Video"):
         video_page()
     else:
         desk()
+    show_agent(page)
     st.stop()
 st.caption("Simulated patrol · Open Patrol review for the complete index, AI summaries and follow-up questions.")
 if page == "Garden history":
     from garden_view import garden_page
     pause()
     garden_page()
+    show_agent(page)
     st.stop()
 if page in ("Smoke safety", "Reinspection"):
     from incident_view import incident_page
     pause()
     incident_page("Smoke" if page == "Smoke safety" else "Garage")
+    show_agent(page)
     st.stop()
 
 st.title("Midnight gate patrol")
@@ -139,6 +142,7 @@ if matches:
 else:
     st.info("Choose an earlier start time." if lower > upper else "No matching frames so far.")
 
+show_agent(page, {"profile": {"loiter_seconds": threshold}, "frames": rows, "rule_alert": alert})
 if state.playing:
     time.sleep(1.5)
     state.advance = True

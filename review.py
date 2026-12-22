@@ -103,6 +103,8 @@ never in text. Return JSON with text and evidence. No markdown."""
         data["sampled"] = True
     if case.get("rule_alert"):
         data["rule_alert"] = case["rule_alert"]
+    if case.get("reinspection"):
+        data["reinspection"] = case["reinspection"]
     if question:
         data.update(previous=history[-3:], question=question[:320])
     raw = completion(key, prompt, json.dumps(data), schema, 1300)

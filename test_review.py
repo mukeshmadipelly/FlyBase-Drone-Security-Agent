@@ -18,6 +18,65 @@ def jpeg(size=80):
 
 
 class DeskTests(TestCase):
+    def test_agent_side_panel_to_full_tab_keeps_only_observed_prefix(self):
+        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run()
+        app.slider(key="cursor").set_value(6).run()
+        app.selectbox(key="threshold").set_value(180).run()
+        app.button(key="agent_toggle").click().run()
+        self.assertTrue(any("through F06" in c.value for c in app.caption))
+        next(b for b in app.button if b.label=="List objects").click().run()
+        app.button(key="expand_agent").click().run()
+        self.assertEqual(app.segmented_control[0].value, "Agent")
+        self.assertIn("F06", app.selectbox(key="agent_source").value)
+        self.assertTrue(any("Clear conversation" == b.label for b in app.button))
+        self.assertFalse(any("F07" in e.label for e in app.expander))
+        app.selectbox(key="agent_source").set_value("Driveway review").run()
+        self.assertFalse(any("Clear conversation" == b.label for b in app.button))
+        next(b for b in app.button if b.label=="Back to patrol").click().run()
+        self.assertEqual(app.slider(key="cursor").value, 6)
+        self.assertEqual(app.selectbox(key="threshold").value, 180)
+        self.assertFalse(app.exception)
+
+    def test_agent_follows_each_page_without_exposing_an_unselected_patrol(self):
+        with patch("streamlit.secrets", {}):
+            app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run()
+            app.button(key="agent_toggle").click().run()
+            for page in ("Garden history", "Smoke safety", "Reinspection", "Patrol review", "Video"):
+                app.segmented_control[0].set_value(page).run()
+                self.assertFalse(app.exception, page)
+                self.assertEqual(sum(b.label=="Full tab" for b in app.button), 1)
+                self.assertEqual(sum(b.label=="Send question" for b in app.button), int(page!="Video"))
+                if page=="Garden history":
+                    app.selectbox(key="garden_source").set_value("Garden · Fence").run()
+                    self.assertTrue(any("Garden · Fence" in c.value for c in app.caption))
+                if page=="Reinspection":
+                    app.radio(key="outcome").set_value("Rejected").run()
+                    self.assertTrue(any("Garage · Rejected" in c.value for c in app.caption))
+                if page=="Patrol review":
+                    app.selectbox(key="desk_history").set_value("Driveway review").run()
+                    self.assertTrue(any("Driveway review" in c.value for c in app.caption))
+            self.assertTrue(any("Analyze a clip" in i.value for i in app.info))
+            app.button(key="dismiss_agent").click().run()
+            self.assertEqual(app.button(key="agent_toggle").label, "Ask agent")
+
+    def test_active_clip_and_clear_remove_agent_context(self):
+        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run()
+        sample = {"frames":[{"id":"V01", "time":"00:00.030","objects":["truck"],
+                             "action":"Truck", "severity":None}],"profile":{},"sampled":True}
+        app.session_state["clip"] = (sample, "Truck", {"V01":base64.b64decode(jpeg())})
+        app.segmented_control[0].set_value("Video").run()
+        app.button(key="agent_toggle").click().run()
+        next(b for b in app.button if b.label=="List objects").click().run()
+        app.button(key="expand_agent").click().run()
+        self.assertEqual(app.selectbox(key="agent_source").value, "Video")
+        self.assertTrue(any(b.label=="Clear conversation" for b in app.button))
+        app.segmented_control[0].set_value("Video").run()
+        next(b for b in app.button if b.label=="Clear video and results").click().run()
+        app.segmented_control[0].set_value("Agent").run()
+        self.assertNotIn("Video",app.selectbox(key="agent_source").options)
+        self.assertNotIn("clip",app.session_state["desk_chats"])
+        self.assertFalse(app.exception)
+
     def test_all_public_frames_and_recordings(self):
         saved = json.loads((ROOT / "briefings.json").read_text(encoding="utf-8"))
         for name, case in library().items():

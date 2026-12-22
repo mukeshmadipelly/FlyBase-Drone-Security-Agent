@@ -102,10 +102,8 @@ def index_panel(case, scope, images=None):
 
 
 def question_panel(case, scope, recorded):
-    st.subheader("Ask about this patrol")
-    st.caption("Answers use the entire selected history, including frames outside the filters. "
-               "Questions and recent chat go to the model provider. Avoid personal information. "
-               "Verify claims against the cited frames.")
+    st.caption("Answers use this history, including frames outside table filters. "
+               "Questions and recent chat go to the model provider. Avoid personal details.")
     rows = case["frames"]
     chats = st.session_state.setdefault("desk_chats", {})
     thread = chats.setdefault(scope, [])
@@ -115,7 +113,7 @@ def question_panel(case, scope, recorded):
     with st.form(scope+"ask", clear_on_submit=True):
         q = st.text_input("Follow-up question", placeholder="What changed between sightings?",
                           max_chars=320, key=scope+"question")
-        sent = st.form_submit_button("Ask agent", type="primary")
+        sent = st.form_submit_button("Send question", type="primary", icon=":material/send:", width="stretch")
     question = q.strip() if sent else ""
     if list_objects:
         question = "What objects were seen?"
@@ -262,13 +260,21 @@ def desk():
                        f"{result.recommendation} Evidence · {', '.join(result.evidence)}")
         else:
             st.caption("Live rules · " + result.label.title() + " · No alert")
-    left, right = st.columns([1.45, 1], gap="large")
-    with left:
-        index_panel(case, scope)
-    with right:
-        question_panel(case, scope, recorded)
+    review_panels(case, scope, recorded)
     if name != "Midnight gate":
         compare_profile(case, scope)
+
+
+def review_panels(case, scope, recorded, images=None):
+    if st.session_state.get("agent_open"):
+        index_panel(case, scope, images)
+        return
+    left, right = st.columns([1.45, 1], gap="large")
+    with left:
+        index_panel(case, scope, images)
+    with right:
+        st.subheader("Ask about this patrol")
+        question_panel(case, scope, recorded)
 
 
 def video_page():
@@ -326,11 +332,7 @@ def video_page():
                    ", ".join(f["id"] for f in access))
     if not hazards and not access:
         st.info("No sampled smoke, fire, boundary climbing or forced access triggered a rule.")
-    left, right = st.columns([1.45, 1], gap="large")
-    with left:
-        index_panel(case, "clip", images)
-    with right:
-        question_panel(case, "clip", {})
+    review_panels(case, "clip", {}, images)
 
 
 def forget_video():
