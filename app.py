@@ -42,9 +42,21 @@ if state.pop("advance", False) and state.playing:
 if state.cursor == len(frames):
     state.playing = False
 
-st.caption("GATEWATCH    /    DRONE 01    /    SIMULATED PATROL")
-page = st.segmented_control("Patrol", ["Midnight gate", "Garden history", "Smoke safety", "Reinspection"],
+st.html("""<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d8e6e5;padding-bottom:12px;margin-bottom:4px">
+<div style="font-weight:750;letter-spacing:2px;color:#00695f">◉ &nbsp;GATEWATCH</div>
+<div style="font-size:13px;color:#536778">Residential patrol &nbsp; / &nbsp; Analyst console</div></div>""")
+page = st.segmented_control("Patrol", ["Midnight gate", "Garden history", "Smoke safety", "Reinspection",
+                                       "Patrol review", "Video"],
                             default="Midnight gate", required=True, label_visibility="collapsed")
+if page in ("Patrol review", "Video"):
+    from review_view import desk, video_page
+    pause()
+    if page == "Video":
+        video_page()
+    else:
+        desk()
+    st.stop()
+st.caption("Simulated patrol · Open Patrol review for the complete index, AI summaries and follow-up questions.")
 if page == "Garden history":
     from garden_view import garden_page
     pause()

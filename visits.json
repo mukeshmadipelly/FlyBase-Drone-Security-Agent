@@ -1,0 +1,94 @@
+{
+  "Unusual visitor": {
+    "profile": {
+      "occupancy": "away",
+      "visitor": null,
+      "activity": null,
+      "zone": null,
+      "from": null,
+      "until": null,
+      "visitor_entrance": null,
+      "restricted_zones": [
+        "Garage"
+      ]
+    },
+    "frames": [
+      {
+        "id": "U01",
+        "time": "2026-12-21T15:20:00+05:30",
+        "zone": "Lawn",
+        "position": "South lawn",
+        "altitude": 22,
+        "battery": 78,
+        "object": "animal",
+        "track": "U1",
+        "action": "dog rolls an empty bucket on the lawn",
+        "text": "A dog nudges a bucket across the lawn."
+      },
+      {
+        "id": "U02",
+        "time": "2026-12-21T15:21:00+05:30",
+        "zone": "Patio",
+        "position": "South lawn",
+        "altitude": 22,
+        "battery": 77,
+        "object": "animal",
+        "track": "U2",
+        "action": "dog rests beside an overturned bucket",
+        "text": "A dog lies beside a bucket on the patio."
+      }
+    ]
+  },
+  "Driveway review": {
+    "profile": {
+      "occupancy": "away",
+      "visitor": null,
+      "activity": null,
+      "zone": null,
+      "from": null,
+      "until": null,
+      "visitor_entrance": null,
+      "restricted_zones": [
+        "Garage"
+      ]
+    },
+    "frames": [
+      {
+        "id": "D01",
+        "time": "2026-12-21T15:20:00+05:30",
+        "zone": "Driveway",
+        "position": "South lawn",
+        "altitude": 22,
+        "battery": 78,
+        "object": "person",
+        "track": "D1",
+        "action": "pulls the handle of a parked white car, door remains shut",
+        "text": "A person tries the white car door. It stays closed."
+      },
+      {
+        "id": "D02",
+        "time": "2026-12-21T15:21:00+05:30",
+        "zone": "Garden",
+        "position": "South lawn",
+        "altitude": 22,
+        "battery": 77,
+        "object": null,
+        "track": "D2",
+        "action": "driveway out of view",
+        "text": "Camera turns toward the garden."
+      },
+      {
+        "id": "D03",
+        "time": "2026-12-21T15:22:00+05:30",
+        "zone": "Driveway",
+        "position": "South lawn",
+        "altitude": 22,
+        "battery": 76,
+        "object": "person",
+        "track": "D3",
+        "action": "pulls the handle of a different parked red car, door remains shut",
+        "text": "A person tries the red car door. It stays closed."
+      }
+    ]
+  }
+}

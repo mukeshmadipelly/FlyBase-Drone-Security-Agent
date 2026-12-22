@@ -1,0 +1,170 @@
+{
+  "9ce9d6adf87be1f54feee00295018aaffd993b22e5671c4fe066ad9f590f181c": {
+    "summary": {
+      "text": "One person was seen entering through the open main gate, and a person was later seen watering plants; the intervening view was out of sight, so identity, authorization, continuity, and any later departure cannot be determined.",
+      "evidence": [
+        "G01",
+        "C02",
+        "C03"
+      ]
+    },
+    "followup": {
+      "text": "Check the Garage and Garden on the next live view or patrol, especially for any entry into the restricted Garage. The sampled views cannot establish who is present continuously or whether anyone entered the Garage.",
+      "evidence": [
+        "G01",
+        "C02",
+        "C03"
+      ]
+    }
+  },
+  "042dec3d08bff2b09839e4213a1b6960ca1c02a130879bb831d3ceafe575b605": {
+    "summary": {
+      "text": "One fence crossing into the property was observed, and a person was later seen watering plants, but the views cannot establish whether it was the same person or whether any other entries occurred.",
+      "evidence": [
+        "H01",
+        "C02",
+        "C03"
+      ]
+    },
+    "followup": {
+      "text": "Check the live feed and entry records around the fence crossing, and verify the expected visitor’s authorization through a separate channel. The stills cannot establish whether the person crossing the fence is the person watering plants or whether anyone entered through the main gate.",
+      "evidence": [
+        "H01",
+        "C03"
+      ]
+    }
+  },
+  "3ce9a4c81c170ff74b32847dec140a9970718cab5c9e778c88a25ed67929776a": {
+    "assessment": {
+      "label": "unexpected",
+      "confidence": "high",
+      "alert": false,
+      "severity": "none",
+      "evidence": [
+        "U01",
+        "U02"
+      ],
+      "inference": "Two dogs were observed on the lawn and patio; no scheduled activity matches, but no boundary breach or suspicious action is shown.",
+      "unknown": "Whether the dogs are associated with the household is unknown.",
+      "recommendation": "No immediate action is needed; review again if the activity repeats or causes damage."
+    },
+    "summary": {
+      "text": "A dog was seen rolling an empty bucket on the south lawn and a dog was later seen resting beside an overturned bucket on the patio, but the stills cannot establish whether it was the same dog or how long it was present.",
+      "evidence": [
+        "U01",
+        "U02"
+      ]
+    },
+    "followup": {
+      "text": "Check the south lawn and patio again to see whether the bucket needs attention. These stills cannot establish whether the dog or bucket in the two frames is the same.",
+      "evidence": [
+        "U01",
+        "U02"
+      ]
+    }
+  },
+  "72b3cf78db8e4aa291795e10cee9e969baef2d61216afee42f89e500a1c066ca": {
+    "assessment": {
+      "label": "unexpected",
+      "confidence": "high",
+      "alert": false,
+      "severity": "none",
+      "evidence": [
+        "D01",
+        "D02",
+        "D03"
+      ],
+      "inference": "No scheduled visit matches; a person pulls the handles of two parked cars, but both doors remain shut and no person entry is observed.",
+      "unknown": "The people’s identities and whether they had permission are unknown.",
+      "recommendation": "Review the footage and check that the parked cars remain secure."
+    },
+    "summary": {
+      "text": "Two parked cars had their handles pulled, but both doors stayed shut; sampled stills cannot establish whether this was the same person or what happened between observations.",
+      "evidence": [
+        "D01",
+        "D03"
+      ]
+    },
+    "followup": {
+      "text": "Check the white and red cars directly to confirm their doors are still shut; the patrol shows someone pulling each handle, but no door opening. It cannot establish who the person was or whether they were authorized.",
+      "evidence": [
+        "D01",
+        "D03"
+      ]
+    }
+  },
+  "7386ec2eeaa5d804aca7522d92d364d237b281ad5ac5629ce8c6a17fc660c2d3": {
+    "summary": {
+      "text": "A person was observed watering the garden, and smoke was visible beside the firewood stand in two sampled stills; its source and whether it persisted between frames are unknown.",
+      "evidence": [
+        "S01",
+        "S02",
+        "S03"
+      ]
+    },
+    "followup": {
+      "text": "Check the firewood stand promptly for a fire or other source of smoke; the frames show smoke but cannot confirm its cause. If there is fire or immediate danger, contact local emergency services.",
+      "evidence": [
+        "S02",
+        "S03"
+      ]
+    }
+  },
+  "cb67df0fae196708ea6e7d446f0fcb9cd3eb3f4f3d7c1ef0eb5cc89a44418a08": {
+    "summary": {
+      "text": "The patrol recorded garden watering and a person pulling the garage handle, but cannot establish whether it was the same person, whether anyone entered or left the garage, or whether access was authorized.",
+      "evidence": [
+        "R01",
+        "R02",
+        "R03"
+      ]
+    },
+    "followup": {
+      "text": "Check the garage door and whether it was accessed; the stills cannot establish whether anyone entered or whether access was authorized.",
+      "evidence": [
+        "R02",
+        "R03"
+      ]
+    }
+  },
+  "f2ecb4bd7c8e9f74146b0dba55bb1d5628a45779cf743080a56b7fcbc32b4ae8": {
+    "summary": {
+      "text": "A person was seen watering plants in the Garden and a person pulling the Garage door handle; later views showed no visible activity, but whether the door opened or anyone entered cannot be known from these sampled stills.",
+      "evidence": [
+        "R01",
+        "R02",
+        "R03",
+        "R02-R"
+      ]
+    },
+    "followup": {
+      "text": "Check whether the garage door is secure and whether there is any activity inside. The frames do not establish whether it opened or anyone entered.",
+      "evidence": [
+        "R02"
+      ]
+    }
+  },
+  "2d1be0148ca961f476e40ce532820b66157428af3de7683a4bc431763569e509": {
+    "summary": {
+      "text": "The gate recorded two truck entries and one truck exit, while a person remained continuously at the gate for 120 seconds, triggering the loitering alert, and was still present at 150 seconds.",
+      "evidence": [
+        "F01",
+        "F03",
+        "F04",
+        "F07",
+        "F08",
+        "F09",
+        "F10",
+        "F11",
+        "F12"
+      ]
+    },
+    "followup": {
+      "text": "Check whether the gate presence continues or an explicit crossing occurs. This patrol cannot establish the person’s identity or authorization.",
+      "evidence": [
+        "F11",
+        "F12"
+      ]
+    }
+  }
+}
