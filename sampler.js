@@ -47,6 +47,7 @@ export default function ({parentElement, setTriggerValue}) {
     button.onclick = async () => {
         input.disabled = button.disabled = true;
         video.pause();
+        video.controls = false;
         const canvas = document.createElement("canvas");
         const scale = Math.min(1, 704 / Math.max(video.videoWidth, video.videoHeight));
         canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -68,7 +69,7 @@ export default function ({parentElement, setTriggerValue}) {
             setTriggerValue("samples", items);
         } catch {
             info.textContent = "Sampling failed. Try a shorter clip or a different codec.";
-        } finally { input.disabled = button.disabled = false; }
+        } finally { input.disabled = button.disabled = false; video.controls = true; }
     };
     return () => { if (video.src) URL.revokeObjectURL(video.src); };
 }

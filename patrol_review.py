@@ -104,6 +104,7 @@ def index_panel(case, scope, images=None):
 def question_panel(case, scope, recorded):
     st.subheader("Ask about this patrol")
     st.caption("Answers use the entire selected history, including frames outside the filters. "
+               "Questions and recent chat go to the model provider. Avoid personal information. "
                "Verify claims against the cited frames.")
     rows = case["frames"]
     chats = st.session_state.setdefault("desk_chats", {})
@@ -226,7 +227,8 @@ def compare_profile(case, scope):
 
 def desk():
     st.title("Patrol review")
-    st.caption("Simulation library · Select a patrol to search its frames and ask follow-up questions.")
+    st.caption("Simulation library · Search a patrol or ask a question. Visit histories also let you "
+               "test changes to the property profile below the frame index.")
     catalog = library()
     name = st.selectbox("Patrol history", list(catalog), key="desk_history")
     case = catalog[name]

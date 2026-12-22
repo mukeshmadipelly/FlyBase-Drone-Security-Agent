@@ -49,7 +49,7 @@ page = st.segmented_control("Patrol", ["Midnight gate", "Garden history", "Smoke
                                        "Patrol review", "Video"],
                             default="Midnight gate", required=True, label_visibility="collapsed")
 if page in ("Patrol review", "Video"):
-    from review_view import desk, video_page
+    from patrol_review import desk, video_page
     pause()
     if page == "Video":
         video_page()
